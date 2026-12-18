@@ -2,10 +2,10 @@ import { useEffect,useMemo,useState } from 'react'
 import { supabase } from '../lib/supabase'
 type Assignment={id:string;status:string;percentage:number|null;total_marks:number|null;total_possible:number|null;submitted_at:string;assignments:{title:string}|null}
 type Teaching={id:string;status:string;is_late:boolean;submitted_at:string;teaching_reviews:{title:string}|null}
-type Reading={id:string;completed_at:string}
+type Reading={id:string;completed_at:string}\ntype Participation={score:number;attendance_score:number;bible_score:number;assignment_score:number;teaching_score:number;engagement_status:string;calculated_at:string}
 export default function MyProgress(){
  const [assignments,setAssignments]=useState<Assignment[]>([]),[teachings,setTeachings]=useState<Teaching[]>([]),[readings,setReadings]=useState<Reading[]>([])
- const [loading,setLoading]=useState(true),[error,setError]=useState('')
+ const [loading,setLoading]=useState(true),[error,setError]=useState('')\n const [participation,setParticipation]=useState<Participation|null>(null)
  useEffect(()=>{void load()},[])
  async function load(){
   if(!supabase)return
@@ -24,7 +24,7 @@ export default function MyProgress(){
   setReadings((b.data??[]) as Reading[])
   setLoading(false)
  }
- const stats=useMemo(()=>{
+ const statusLabel=(s:string)=>s.replaceAll('_',' ')\n const stats=useMemo(()=>{
   const assessed=assignments.filter(x=>x.status==='assessed')
   const avg=assessed.length?assessed.reduce((n,x)=>n+(Number(x.percentage)||0),0)/assessed.length:0
   const now=new Date(),month=readings.filter(x=>{const d=new Date(x.completed_at);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length
@@ -35,6 +35,7 @@ export default function MyProgress(){
   <div className="eyebrow">Mentee workspace</div><h2>My Progress</h2><p className="muted">A private overview of your learning and participation records.</p>
   {error&&<div className="error-message">{error}</div>}
   <div className="dashboard-grid">
+   <div className="card tile"><div className="eyebrow">Participation score</div><div className="tile-title">{participation?Number(participation.score).toFixed(1)+'%':'Not calculated yet'}</div><div className="muted tile-copy">{participation?statusLabel(participation.engagement_status):'Your latest overall participation score will appear here.'}</div></div>
    <div className="card tile"><div className="eyebrow">Assignments submitted</div><div className="tile-title">{stats.submitted}</div></div>
    <div className="card tile"><div className="eyebrow">Assignments assessed</div><div className="tile-title">{stats.assessed}</div></div>
    <div className="card tile"><div className="eyebrow">Average assessed score</div><div className="tile-title">{stats.assessed?stats.average.toFixed(1)+'%':'—'}</div></div>
