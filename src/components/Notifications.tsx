@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase'
 
 type Notice={id:string;notification_type:string;title:string;body:string|null;link_path:string|null;metadata:Record<string,unknown>;read_at:string|null;created_at:string}
 const labels:Record<string,string>={announcement:'Announcement',follow_up_due:'Follow-up due',event:'Event',event_reminder:'Event reminder',assignment:'Assignment',assignment_feedback:'Assignment feedback',teaching_review:'Teaching review',bible_reminder:'Bible reading',transfer:'Membership transfer',security:'Account security',system:'SAFOMS update',support:'Support'}
-export default function Notifications({onNavigate}:{onNavigate:(destination:string)=>void}){
+type Role='gsa'|'central_admin'|'coordinator'|'mentee'
+export default function Notifications({onNavigate,role}:{onNavigate:(destination:string)=>void;role:Role}){
  const [items,setItems]=useState<Notice[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  async function load(){
   if(!supabase)return
@@ -44,7 +45,9 @@ export default function Notifications({onNavigate}:{onNavigate:(destination:stri
   const path=n.link_path??''
   if(path.includes('activit')||path.includes('event'))onNavigate('Activities')
   else if(path.includes('assignment')||path.includes('teaching')||path.includes('bible')||path.includes('learning'))onNavigate('Learning & Resources')
-  else if(path.includes('transfer')||path.includes('people'))onNavigate('People & Centres')
+  else if(path.includes('engagement')||path.includes('follow'))onNavigate(role==='coordinator'?'Engagement & Follow-up':'Engagement')
+  else if(path.includes('announcement'))onNavigate('Announcements')
+  else if((path.includes('transfer')||path.includes('people'))&&(role==='gsa'||role==='central_admin'))onNavigate('People & Centres')
  }
  return <div className="people-page">
   <div className="section-heading"><div><div className="eyebrow">Your inbox</div><h2>Notifications</h2><p className="muted">Important programme updates and actions related to your account.</p></div><span className="pill">{unread} unread</span></div>
