@@ -12,7 +12,6 @@ export default function PeopleCentres() {
   const [accounts,setAccounts]=useState<Account[]>([])
   const [reasons,setReasons]=useState<Record<string,string>>({})
   const [years,setYears]=useState<Year[]>([])
-  const [groups,setGroups]=useState<Group[]>([])
   const [inviteCentre,setInviteCentre]=useState('')
   const [inviteGroup,setInviteGroup]=useState('')
   const [returnCentre,setReturnCentre]=useState('')
