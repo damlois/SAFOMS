@@ -35,3 +35,6 @@ h1{font-family:Georgia,serif;font-weight:500;font-size:34px;margin:8px 0;color:#
 
 .event-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.event-form .event-description{grid-column:1/-1}.event-form .primary-button{grid-column:1/-1;justify-self:start;min-width:170px}
 @media(max-width:760px){.event-form{grid-template-columns:1fr}.event-form .event-description,.event-form .primary-button{grid-column:auto}}
+
+.event-ops .people-page{margin-bottom:20px}.event-ops .card{min-width:0}.event-ops .data-row button,.token-display button{border:1px solid #d8e0eb;background:#fff;color:#29496f;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:650}.makeup-row{display:flex;justify-content:space-between;gap:18px;padding:16px 0;border-bottom:1px solid #edf0f5}.makeup-row p{font-size:13px;line-height:1.5;margin:8px 0 0;color:#43536b}.token-display{display:grid;gap:9px;padding:14px;border:1px solid #d8e0eb;border-radius:10px;background:#f8fafc}.token-display code{overflow-wrap:anywhere;font-size:12px}.token-display button{justify-self:start}
+@media(max-width:760px){.makeup-row{flex-direction:column}.event-ops .data-row{align-items:flex-start;flex-direction:column}}
