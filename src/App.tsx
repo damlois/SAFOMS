@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import PeopleCentres from './components/PeopleCentres'
 import ProgrammeYears from './components/ProgrammeYears'
 import CoordinatorTransfers from './components/CoordinatorTransfers'
+import Events from './components/Events'
 import Assignments from './components/Assignments'
 import AssignmentWork from './components/AssignmentWork'
 import TeachingReviews from './components/TeachingReviews'
@@ -29,7 +30,7 @@ const coordinatorNavigation = [
 const menteeNavigation = [
   { label: 'Home', icon: LayoutDashboard }, { label: 'Activities', icon: CalendarDays },
   { label: 'My Progress', icon: ChartNoAxesCombined }, { label: 'My Profile', icon: Users },
-  { label: 'Learning & Resources', icon: BookOpen }, { label: 'Notifications', icon: Bell },
+  { label: 'Notifications', icon: Bell }, { label: 'Learning & Resources', icon: BookOpen },
 ]
 
 function SignIn() {
