@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, LayoutDashboard, Users, Settings, ShieldCheck } from 'lucide-react'
-import { isSupabaseConfigured } from './lib/supabase'
+import { FormEvent, useEffect, useState } from 'react'
+import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, LayoutDashboard, Users, Settings, ShieldCheck, LogOut } from 'lucide-react'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
+import type { Session } from '@supabase/supabase-js'
 
 const navigation = [
   { label: 'Home', icon: LayoutDashboard }, { label: 'People & Centres', icon: Users },
@@ -8,22 +9,82 @@ const navigation = [
   { label: 'Reports & Analytics', icon: ChartNoAxesCombined }, { label: 'Notifications', icon: Bell },
   { label: 'Settings', icon: Settings },
 ]
-export default function App() {
+
+function SignIn() {
+  const [email, setEmail] = useState('')
+  const [otp, setOtp] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  async function requestCode(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true); setMessage('')
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } })
+    setBusy(false)
+    if (error) setMessage(error.message)
+    else { setSent(true); setMessage('If this email has a valid SAFOMS invitation, a sign-in code will be sent.') }
+  }
+  async function verifyCode(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true); setMessage('')
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: 'email' })
+    setBusy(false)
+    if (error) setMessage(error.message)
+  }
+  return <main className="auth-page"><div className="auth-card">
+    <div className="brand auth-brand">SAFOMS</div><div className="brand-sub auth-sub">Programme management</div>
+    <h1 className="auth-title">{sent ? 'Check your email' : 'Welcome back'}</h1>
+    <p className="muted auth-copy">{sent ? 'Enter the one-time code sent to your invited email address.' : 'Sign in securely with your invited email address. SAFOMS does not use passwords.'}</p>
+    {!sent ? <form onSubmit={requestCode} className="auth-form"><label htmlFor="email">Email address</label><input id="email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/><button className="primary-button" disabled={busy}>{busy?'Sending…':'Send sign-in code'}</button></form>
+      : <form onSubmit={verifyCode} className="auth-form"><label htmlFor="otp">One-time code</label><input id="otp" inputMode="numeric" autoComplete="one-time-code" required value={otp} onChange={e=>setOtp(e.target.value)} placeholder="Enter your code"/><button className="primary-button" disabled={busy}>{busy?'Verifying…':'Verify and sign in'}</button><button type="button" className="text-button" onClick={()=>{setSent(false);setOtp('');setMessage('')}}>Use a different email</button></form>}
+    {message && <p className="auth-message" role="status">{message}</p>}
+    <p className="auth-foot">Access is by invitation only. Contact your Central Admin if you need assistance.</p>
+  </div></main>
+}
+
+function Workspace({ session }: { session: Session }) {
   const [active, setActive] = useState('Home')
+  const [displayName, setDisplayName] = useState(session.user.email ?? 'SAFOMS User')
+  useEffect(() => {
+    let alive = true
+    async function loadProfile() {
+      if (!supabase) return
+      const { data } = await supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle()
+      if (alive && data?.full_name) setDisplayName(data.full_name)
+    }
+    void loadProfile()
+    return () => { alive = false }
+  }, [session.user.id])
+  async function signOut() { await supabase?.auth.signOut() }
   return <div className="app-shell">
     <aside className="sidebar">
       <div><div className="brand">SAFOMS</div><div className="brand-sub">Programme management</div></div>
       <div><div className="nav-label">Workspace</div>{navigation.map(({label,icon:Icon})=><button key={label} className={`nav-item ${active===label?'active':''}`} onClick={()=>setActive(label)}><Icon size={17}/>{label}</button>)}</div>
-      <div style={{marginTop:'auto'}}><div className="nav-item"><ShieldCheck size={17}/>Central Admin</div><div className="nav-item"><CircleHelp size={17}/>Help & Support</div></div>
+      <div style={{marginTop:'auto'}}><div className="nav-item"><ShieldCheck size={17}/>Administration</div><button className="nav-item" onClick={signOut}><LogOut size={17}/>Sign out</button><div className="nav-item"><CircleHelp size={17}/>Help & Support</div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="muted" style={{fontSize:13}}>SAFOMS / {active}</div><button className="nav-item account"><span className="avatar">CA</span>Central Admin<ChevronDown size={15}/></button></header>
-      <section className="content"><div className="eyebrow">Central administration</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
-        {!isSupabaseConfigured&&<div className="notice">Supabase is not configured. Add project URL and publishable key to <code>.env.local</code>.</div>}
+      <header className="topbar"><div className="muted" style={{fontSize:13}}>SAFOMS / {active}</div><div className="user-menu"><span className="avatar">{displayName.slice(0,1).toUpperCase()}</span><span>{displayName}</span><ChevronDown size={15}/><button className="signout-small" onClick={signOut} aria-label="Sign out"><LogOut size={16}/></button></div></header>
+      <section className="content"><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
         <div className="dashboard-grid">{[['People & Centres','Manage programme membership'],['Activities','Events, prayer meetings and vigils'],['Learning & Resources','Bible plans and teaching reviews'],['Reports & Analytics','Participation and programme insights']].map(([title,description],i)=><button className="card tile" key={title} onClick={()=>setActive(title)}><div className="eyebrow">0{i+1}</div><div className="tile-title">{title}</div><div className="muted tile-copy">{description}</div></button>)}</div>
-        <div className="card setup"><div className="setup-head"><div><div className="tile-title">Programme setup</div><div className="muted tile-copy">Your workspace foundation is ready for configuration.</div></div><span className="pill"><Activity size={13}/>Foundation</span></div><div className="connected"><ClipboardCheck size={16}/>Project connected to Supabase</div></div>
+        <div className="card setup"><div className="setup-head"><div><div className="tile-title">Your programme workspace</div><div className="muted tile-copy">Your account is securely connected.</div></div><span className="pill"><Activity size={13}/>Connected</span></div><div className="connected"><ClipboardCheck size={16}/>Signed in as {session.user.email}</div></div>
       </section>
     </main>
     <nav className="mobile-nav">{navigation.slice(0,5).map(({label,icon:Icon})=><button key={label} onClick={()=>setActive(label)} aria-label={label} className={active===label?'selected':''}><Icon size={20}/></button>)}</nav>
   </div>
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return }
+    void supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)})
+    const { data: listener } = supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+  if (!isSupabaseConfigured) return <main className="auth-page"><div className="auth-card"><div className="brand auth-brand">SAFOMS</div><h1 className="auth-title">Configuration required</h1><p className="muted">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your local environment file.</p></div></main>
+  if (loading) return <main className="auth-page"><div className="auth-card">Loading SAFOMS…</div></main>
+  return session ? <Workspace session={session}/> : <SignIn/>
 }
