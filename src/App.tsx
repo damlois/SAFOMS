@@ -5,6 +5,7 @@ import PeopleCentres from './components/PeopleCentres'
 import ProgrammeYears from './components/ProgrammeYears'
 import CoordinatorTransfers from './components/CoordinatorTransfers'
 import Assignments from './components/Assignments'
+import AssignmentWork from './components/AssignmentWork'
 import type { Session } from '@supabase/supabase-js'
 
 const navigation = [
@@ -70,7 +71,7 @@ function Workspace({ session }: { session: Session }) {
     </aside>
     <main className="main">
       <header className="topbar"><div className="muted" style={{fontSize:13}}>SAFOMS / {active}</div><div className="user-menu"><span className="avatar">{displayName.slice(0,1).toUpperCase()}</span><span>{displayName}</span><ChevronDown size={15}/><button className="signout-small" onClick={signOut} aria-label="Sign out"><LogOut size={16}/></button></div></header>
-      <section className="content">{active==='People & Centres' ? <PeopleCentres/> : active==='Settings' ? <ProgrammeYears/> : active==='Activities' ? <CoordinatorTransfers/> : active==='Learning & Resources' ? <Assignments/> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
+      <section className="content">{active==='People & Centres' ? <PeopleCentres/> : active==='Settings' ? <ProgrammeYears/> : active==='Activities' ? <CoordinatorTransfers/> : active==='Learning & Resources' ? <><Assignments/><AssignmentWork/></> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
         <div className="dashboard-grid">{[['People & Centres','Manage programme membership'],['Activities','Events, prayer meetings and vigils'],['Learning & Resources','Bible plans and teaching reviews'],['Reports & Analytics','Participation and programme insights']].map(([title,description],i)=><button className="card tile" key={title} onClick={()=>setActive(title)}><div className="eyebrow">0{i+1}</div><div className="tile-title">{title}</div><div className="muted tile-copy">{description}</div></button>)}</div>
         <div className="card setup"><div className="setup-head"><div><div className="tile-title">Your programme workspace</div><div className="muted tile-copy">Your account is securely connected.</div></div><span className="pill"><Activity size={13}/>Connected</span></div><div className="connected"><ClipboardCheck size={16}/>Signed in as {session.user.email}</div></div>
       </> }</section>
