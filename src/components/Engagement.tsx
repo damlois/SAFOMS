@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import EngagementSettings from './EngagementSettings'
 
 type Year={id:string;name:string;status:string}
 type Membership={id:string;person_id:string;centre_id:string;group_id:string}
@@ -104,6 +105,7 @@ export default function Engagement({role='central_admin'}:{role?:string}){
  return <div className="people-page">
   <div className="section-heading"><div><div className="eyebrow">Participation management</div><h2>Engagement & Follow-up</h2><p className="muted">Review participation and record supportive follow-up with mentees.</p></div><label>Programme year<select value={year} onChange={e=>setYear(e.target.value)}>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label></div>
   {error&&<div className="error-message" role="alert">{error}</div>}{message&&<div className="success-message" role="status">{message}</div>}
+  {isAdmin&&<EngagementSettings year={year}/>}
   {isAdmin&&<section className="card"><div className="section-heading"><div><h3>Engagement overview</h3><p className="muted">Latest score per active membership. Recalculate to refresh the score snapshots.</p></div><button className="primary-button" disabled={!year||busy} onClick={()=>void calculate()}>{busy?'Working…':'Calculate scores'}</button></div>
    <div className="dashboard-grid">{[['Highly active',counts.highly_active??0],['Active',counts.active??0],['Needs attention',counts.needs_attention??0],['Inactive',counts.inactive??0]].map(([label,value])=><div className="card tile" key={label as string}><div className="eyebrow">{label}</div><div className="tile-title">{value}</div></div>)}</div>
   </section>}
