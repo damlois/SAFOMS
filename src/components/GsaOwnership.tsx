@@ -50,7 +50,16 @@ export default function GsaOwnership({ role }: { role: 'gsa' | 'central_admin' }
     else { setMessage('Transfer proposal sent. Ownership will change only after the successor accepts.'); setReason(''); setSuccessor(''); await load() }
   }
 
-  async function changeAdminRole(grant: boolean) {\n    if (!supabase || !targetUser) return\n    setBusy(true); setMessage('')\n    const { error } = await supabase.rpc('set_central_admin_role',{p_user_id:targetUser,p_grant:grant,p_reason:roleReason})\n    setBusy(false)\n    if (error) setMessage(error.message)\n    else { setMessage(grant ? 'Central Admin role granted.' : 'Central Admin role revoked.'); setTargetUser(''); setRoleReason(''); await load() }\n  }\n\n  async function respond(id: string, accept: boolean) {
+  async function changeAdminRole(grant: boolean) {
+    if (!supabase || !targetUser) return
+    setBusy(true); setMessage('')
+    const { error } = await supabase.rpc('set_central_admin_role',{p_user_id:targetUser,p_grant:grant,p_reason:roleReason})
+    setBusy(false)
+    if (error) setMessage(error.message)
+    else { setMessage(grant ? 'Central Admin role granted.' : 'Central Admin role revoked.'); setTargetUser(''); setRoleReason(''); await load() }
+  }
+
+  async function respond(id: string, accept: boolean) {
     if (!supabase) return
     setBusy(true); setMessage('')
     const { error } = await supabase.rpc('respond_gsa_ownership_transfer',{p_transfer_id:id,p_accept:accept})
