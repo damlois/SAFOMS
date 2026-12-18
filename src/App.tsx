@@ -87,10 +87,11 @@ function Workspace({ session }: { session: Session }) {
     async function loadProfile() {
       if (!supabase) return
       const [{ data }, { data: roles }] = await Promise.all([
-        supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle(),
+        supabase.from('profiles').select('full_name,is_deactivated').eq('id', session.user.id).maybeSingle(),
         supabase.from('user_role_assignments').select('role').eq('user_id', session.user.id),
       ])
       if (!alive) return
+      if (data?.is_deactivated) { await supabase.auth.signOut(); return }
       if (data?.full_name) setDisplayName(data.full_name)
       const assigned = roles?.map(x=>x.role)??[]
       setRole(assigned.includes('gsa')?'gsa':assigned.includes('central_admin')?'central_admin':assigned.includes('coordinator')?'coordinator':'mentee')
