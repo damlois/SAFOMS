@@ -21,6 +21,7 @@ export default function PeopleCentres() {
   const [fullName,setFullName]=useState('')
   const [email,setEmail]=useState('')
   const [role,setRole]=useState('mentee')
+  const [returningMentee,setReturningMentee]=useState('')
   const [busy,setBusy]=useState(false)
   const [notice,setNotice]=useState('')
   const [error,setError]=useState('')
@@ -61,6 +62,15 @@ export default function PeopleCentres() {
     setBusy(false)
     if(error)setError(error.message);else {setNotice('Invitation record created. Email delivery still requires the invitation service to be configured.');setEmail('');setFullName('')}
   }
+
+  async function enrolReturningMentee(e:FormEvent){
+    e.preventDefault();if(!supabase)return
+    if(!activeYear||!selectedCentre||!selectedGroup||!returningMentee){setError('Select a mentee, centre, group and active programme year.');return}
+    setBusy(true);setError('');setNotice('')
+    const {error}=await supabase.rpc('enrol_returning_mentee',{p_person_id:returningMentee,p_centre_id:selectedCentre,p_group_id:selectedGroup,p_programme_year_id:activeYear})
+    setBusy(false)
+    if(error)setError(error.message);else{setNotice('Returning mentee enrolled. Their previous programme-year records remain unchanged.');setReturningMentee('')}
+  }
   async function changeAccountStatus(account:Account){
     if(!supabase)return
     const reason=(reasons[account.id]??'').trim()
@@ -83,6 +93,17 @@ export default function PeopleCentres() {
         <button className="primary-button" disabled={busy}>{busy?'Saving…':'Create invitation'}</button></form>
       </section>
     </div>
+
+    <section className="card"><h3>Enrol a returning mentee</h3><p className="muted">Add an existing Mentee account to the active programme year without creating a duplicate identity or changing past programme records.</p>
+      <form className="stack-form" onSubmit={enrolReturningMentee}>
+        <label>Existing mentee<select required value={returningMentee} onChange={e=>setReturningMentee(e.target.value)}><option value="">Select mentee</option>{accounts.filter(a=>a.role==='mentee'&&!a.is_deactivated).map(a=><option key={a.id} value={a.id}>{a.full_name} · {a.email}</option>)}</select></label>
+        <label>Centre<select required value={selectedCentre} onChange={e=>setSelectedCentre(e.target.value)}><option value="">Select centre</option>{centres.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>Group<select required value={selectedGroup} onChange={e=>setSelectedGroup(e.target.value)}><option value="">Select group</option>{groups.map(g=><option key={g.id} value={g.id}>{g.group_type==='married'?'Married':'Singles'}</option>)}</select></label>
+        <label>Active programme year<select required value={activeYear} onChange={e=>setActiveYear(e.target.value)}><option value="">Select active year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
+        <button className="primary-button" disabled={busy||!returningMentee||!selectedCentre||!selectedGroup||!activeYear}>{busy?'Saving…':'Enrol returning mentee'}</button>
+      </form>
+      {!activeYear&&<p className="muted">An active programme year is required.</p>}
+    </section>
     <section className="card centres-list"><h3>Accounts</h3><p className="muted">Deactivate access without deleting the account or its history. Every change requires a reason and is audited.</p>{accounts.length===0?<p className="muted">No accounts found.</p>:<div className="data-list">{accounts.map(account=><div className="data-row" key={account.id}><div style={{flex:1,minWidth:0}}><strong>{account.full_name}</strong><div className="muted">{account.email} · {account.role.replace('_',' ')}</div><div className="muted">{account.is_deactivated?'Deactivated':'Active'}</div><input aria-label={'Reason for '+account.full_name} placeholder="Reason (required)" value={reasons[account.id]??''} onChange={e=>setReasons(v=>({...v,[account.id]:e.target.value}))}/></div><button className={account.is_deactivated?'secondary-button':'danger-button'} disabled={busy} onClick={()=>void changeAccountStatus(account)}>{account.is_deactivated?'Reactivate':'Deactivate'}</button></div>)}</div>}</section>
     <section className="card centres-list"><h3>Centres</h3>{centres.length===0?<p className="muted">No centres have been created yet.</p>:<div className="data-list">{centres.map(c=><div className="data-row" key={c.id}><div><strong>{c.name}</strong><div className="muted">{c.address||'No address added'}</div></div><span className="pill">{c.is_active?'Active':'Inactive'}</span></div>)}</div>}</section>
   </div>
