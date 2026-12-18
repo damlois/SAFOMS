@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-type Year={id:string;name:string}
+type Year={id:string;name:string;status:string}
 type CentreMetric={centre_id:string;centre_name:string;active_members:number;attendance_records:number;assignment_submissions:number}
 type Summary={members:number;centres:number;events:number;attendance_records:number;attendance_hours:number;makeup_verified:number;assignments:number;assignments_submitted:number;assignments_assessed:number;teaching_reviews:number;teaching_submissions:number;bible_readings_completed:number;pending_approvals:number;centres_breakdown:CentreMetric[]}
 
@@ -16,7 +16,7 @@ export default function ReportsAnalytics(){
  const [error,setError]=useState('')
  async function loadYears(){
   if(!supabase)return
-  const {data,error}=await supabase.from('programme_years').select('id,name').order('starts_on',{ascending:false})
+  const {data,error}=await supabase.from('programme_years').select('id,name,status').order('starts_on',{ascending:false})
   if(error){setError(error.message);setLoading(false);return}
   setYears(data??[])
   const active=(data??[]).find((x:any)=>x.status==='active')??data?.[0]
