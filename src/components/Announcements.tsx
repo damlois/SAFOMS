@@ -1,4 +1,5 @@
 import { useEffect,useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Role='gsa'|'central_admin'|'coordinator'|'mentee'
@@ -43,7 +44,7 @@ export default function Announcements({role}:{role:Role}) {
  }
  useEffect(()=>{void load()},[])
 
- async function create(e:React.FormEvent){
+ async function create(e:FormEvent){
   e.preventDefault();if(!supabase)return
   setBusy(true);setError('');setNotice('')
   const {error}=await supabase.rpc('create_announcement',{p_title:title,p_body:body,p_year:year,p_scope:scope,p_centre:scope==='organisation'?null:centre||null,p_group:scope==='group'?group||null:null})
