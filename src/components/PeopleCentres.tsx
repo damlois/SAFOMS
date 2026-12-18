@@ -5,9 +5,12 @@ import { supabase } from '../lib/supabase'
 type Centre = { id: string; name: string; address: string | null; is_active: boolean }
 type Year = { id: string; name: string; status: string }
 type Group = { id: string; group_type: string }
+type Account = { id: string; full_name: string; email: string; is_deactivated: boolean; role: string }
 
 export default function PeopleCentres() {
   const [centres,setCentres]=useState<Centre[]>([])
+  const [accounts,setAccounts]=useState<Account[]>([])
+  const [reasons,setReasons]=useState<Record<string,string>>({})
   const [years,setYears]=useState<Year[]>([])
   const [groups,setGroups]=useState<Group[]>([])
   const [selectedCentre,setSelectedCentre]=useState('')
@@ -30,6 +33,8 @@ export default function PeopleCentres() {
     ])
     if(c.error)setError(c.error.message);else setCentres(c.data??[])
     if(y.error)setError(y.error.message);else {setYears(y.data??[]);setActiveYear(y.data?.[0]?.id??'')}
+    const [p,r]=await Promise.all([supabase.from('profiles').select('id,full_name,email,is_deactivated').order('full_name'),supabase.from('user_role_assignments').select('user_id,role')])
+    if(p.error)setError(p.error.message);else if(r.error)setError(r.error.message);else setAccounts((p.data??[]).map(profile=>({...profile,role:(r.data??[]).find(item=>item.user_id===profile.id)?.role??'unassigned'})))
   }
   useEffect(()=>{void load()},[])
   useEffect(()=>{
@@ -56,6 +61,15 @@ export default function PeopleCentres() {
     setBusy(false)
     if(error)setError(error.message);else {setNotice('Invitation record created. Email delivery still requires the invitation service to be configured.');setEmail('');setFullName('')}
   }
+  async function changeAccountStatus(account:Account){
+    if(!supabase)return
+    const reason=(reasons[account.id]??'').trim()
+    if(reason.length<5){setError('Enter a reason of at least five characters.');return}
+    setBusy(true);setError('');setNotice('')
+    const {error}=await supabase.rpc('set_account_deactivation',{p_user_id:account.id,p_deactivated:!account.is_deactivated,p_reason:reason})
+    setBusy(false)
+    if(error)setError(error.message);else{setNotice(account.is_deactivated?'Account reactivated.':'Account deactivated.');setReasons(v=>({...v,[account.id]:''}));await load()}
+  }
   return <div className="people-page">
     <div className="section-heading"><div><div className="eyebrow">Administration</div><h2>People & Centres</h2><p className="muted">Manage centres, groups and programme invitations.</p></div><span className="pill">{centres.length} centres</span></div>
     {notice&&<div className="success-message" role="status">{notice}</div>}{error&&<div className="error-message" role="alert">{error}</div>}
@@ -69,6 +83,7 @@ export default function PeopleCentres() {
         <button className="primary-button" disabled={busy}>{busy?'Saving…':'Create invitation'}</button></form>
       </section>
     </div>
+    <section className="card centres-list"><h3>Accounts</h3><p className="muted">Deactivate access without deleting the account or its history. Every change requires a reason and is audited.</p>{accounts.length===0?<p className="muted">No accounts found.</p>:<div className="data-list">{accounts.map(account=><div className="data-row" key={account.id}><div style={{flex:1,minWidth:0}}><strong>{account.full_name}</strong><div className="muted">{account.email} · {account.role.replace('_',' ')}</div><div className="muted">{account.is_deactivated?'Deactivated':'Active'}</div><input aria-label={'Reason for '+account.full_name} placeholder="Reason (required)" value={reasons[account.id]??''} onChange={e=>setReasons(v=>({...v,[account.id]:e.target.value}))}/></div><button className={account.is_deactivated?'secondary-button':'danger-button'} disabled={busy} onClick={()=>void changeAccountStatus(account)}>{account.is_deactivated?'Reactivate':'Deactivate'}</button></div>)}</div>}</section>
     <section className="card centres-list"><h3>Centres</h3>{centres.length===0?<p className="muted">No centres have been created yet.</p>:<div className="data-list">{centres.map(c=><div className="data-row" key={c.id}><div><strong>{c.name}</strong><div className="muted">{c.address||'No address added'}</div></div><span className="pill">{c.is_active?'Active':'Inactive'}</span></div>)}</div>}</section>
   </div>
 }
