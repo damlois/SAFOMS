@@ -28,7 +28,7 @@ function SignIn() {
     event.preventDefault()
     if (!supabase) return
     setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } })
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: false } })
     setBusy(false)
     if (error) setMessage(error.message)
     else { setSent(true); setMessage('If this email has a valid SAFOMS invitation, a sign-in code will be sent.') }
