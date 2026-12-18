@@ -77,6 +77,7 @@ function SignIn() {
 function Workspace({ session }: { session: Session }) {
   const [active, setActive] = useState('Home')
   const [moreOpen, setMoreOpen] = useState(false)
+  const [unreadCount,setUnreadCount] = useState(0)
   const [role, setRole] = useState<'gsa'|'central_admin'|'coordinator'|'mentee'>('mentee')
   const navigation = role==='gsa'||role==='central_admin' ? adminNavigation : role==='coordinator' ? coordinatorNavigation : menteeNavigation
   const isAdmin = role==='gsa'||role==='central_admin'
@@ -97,6 +98,25 @@ function Workspace({ session }: { session: Session }) {
     void loadProfile()
     return () => { alive = false }
   }, [session.user.id])
+  useEffect(()=>{
+    if(!supabase)return
+    let alive=true
+    const refresh=async()=>{
+      const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null)
+      if(alive&&!error)setUnreadCount(count??0)
+    }
+    void refresh()
+    const channel=supabase.channel('workspace-notification-count')
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+session.user.id},()=>setUnreadCount(value=>value+1))
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'notifications',filter:'recipient_id=eq.'+session.user.id},payload=>{
+        const oldRow=payload.old as {read_at?:string|null}
+        const newRow=payload.new as {read_at?:string|null}
+        if(!oldRow.read_at&&newRow.read_at)setUnreadCount(value=>Math.max(0,value-1))
+        else if(oldRow.read_at&&!newRow.read_at)setUnreadCount(value=>value+1)
+      })
+      .subscribe()
+    return ()=>{alive=false;void supabase.removeChannel(channel)}
+  },[session.user.id])
   useEffect(()=>{ if(!navigation.some(item=>item.label===active)) setActive('Home') },[role])
   async function signOut() { await supabase?.auth.signOut() }
   return <div className="app-shell">
