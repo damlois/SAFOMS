@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type EventRow={id:string;title:string;starts_at:string;ends_at:string;publication_status:string;attendance_mode:string;centre_id:string|null;group_id:string|null;event_categories:{name:string}|null}
