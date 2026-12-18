@@ -11,11 +11,21 @@ import BiblePlans from './components/BiblePlans'
 import BibleReader from './components/BibleReader'
 import type { Session } from '@supabase/supabase-js'
 
-const navigation = [
+const adminNavigation = [
   { label: 'Home', icon: LayoutDashboard }, { label: 'People & Centres', icon: Users },
   { label: 'Activities', icon: CalendarDays }, { label: 'Learning & Resources', icon: BookOpen },
   { label: 'Reports & Analytics', icon: ChartNoAxesCombined }, { label: 'Notifications', icon: Bell },
   { label: 'Settings', icon: Settings },
+]
+const coordinatorNavigation = [
+  { label: 'Home', icon: LayoutDashboard }, { label: 'My Pending Tasks', icon: ClipboardCheck },
+  { label: 'My Group', icon: Users }, { label: 'Learning & Resources', icon: BookOpen },
+  { label: 'Notifications', icon: Bell },
+]
+const menteeNavigation = [
+  { label: 'Home', icon: LayoutDashboard }, { label: 'Activities', icon: CalendarDays },
+  { label: 'My Progress', icon: ChartNoAxesCombined }, { label: 'My Profile', icon: Users },
+  { label: 'Learning & Resources', icon: BookOpen }, { label: 'Notifications', icon: Bell },
 ]
 
 function SignIn() {
@@ -54,17 +64,27 @@ function SignIn() {
 
 function Workspace({ session }: { session: Session }) {
   const [active, setActive] = useState('Home')
+  const [role, setRole] = useState<'gsa'|'central_admin'|'coordinator'|'mentee'>('mentee')
+  const navigation = role==='gsa'||role==='central_admin' ? adminNavigation : role==='coordinator' ? coordinatorNavigation : menteeNavigation
+  const isAdmin = role==='gsa'||role==='central_admin'
   const [displayName, setDisplayName] = useState(session.user.email ?? 'SAFOMS User')
   useEffect(() => {
     let alive = true
     async function loadProfile() {
       if (!supabase) return
-      const { data } = await supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle()
-      if (alive && data?.full_name) setDisplayName(data.full_name)
+      const [{ data }, { data: roles }] = await Promise.all([
+        supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle(),
+        supabase.from('user_role_assignments').select('role').eq('user_id', session.user.id),
+      ])
+      if (!alive) return
+      if (data?.full_name) setDisplayName(data.full_name)
+      const assigned = roles?.map(x=>x.role)??[]
+      setRole(assigned.includes('gsa')?'gsa':assigned.includes('central_admin')?'central_admin':assigned.includes('coordinator')?'coordinator':'mentee')
     }
     void loadProfile()
     return () => { alive = false }
   }, [session.user.id])
+  useEffect(()=>{ if(!navigation.some(item=>item.label===active)) setActive('Home') },[role])
   async function signOut() { await supabase?.auth.signOut() }
   return <div className="app-shell">
     <aside className="sidebar">
@@ -74,7 +94,7 @@ function Workspace({ session }: { session: Session }) {
     </aside>
     <main className="main">
       <header className="topbar"><div className="muted" style={{fontSize:13}}>SAFOMS / {active}</div><div className="user-menu"><span className="avatar">{displayName.slice(0,1).toUpperCase()}</span><span>{displayName}</span><ChevronDown size={15}/><button className="signout-small" onClick={signOut} aria-label="Sign out"><LogOut size={16}/></button></div></header>
-      <section className="content">{active==='People & Centres' ? <PeopleCentres/> : active==='Settings' ? <ProgrammeYears/> : active==='Activities' ? <CoordinatorTransfers/> : active==='Learning & Resources' ? <><Assignments/><AssignmentWork/><TeachingReviews/><BiblePlans/><BibleReader/></> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
+      <section className="content">{isAdmin&&active==='People & Centres' ? <PeopleCentres/> : isAdmin&&active==='Settings' ? <ProgrammeYears/> : isAdmin&&active==='Activities' ? <CoordinatorTransfers/> : active==='Learning & Resources' ? <>{isAdmin&&<Assignments/>}<AssignmentWork/>{role!=='mentee'&&<TeachingReviews/>}{role!=='mentee'&&<BiblePlans/>}{role==='mentee'&&<BibleReader/>}</> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
         <div className="dashboard-grid">{[['People & Centres','Manage programme membership'],['Activities','Events, prayer meetings and vigils'],['Learning & Resources','Bible plans and teaching reviews'],['Reports & Analytics','Participation and programme insights']].map(([title,description],i)=><button className="card tile" key={title} onClick={()=>setActive(title)}><div className="eyebrow">0{i+1}</div><div className="tile-title">{title}</div><div className="muted tile-copy">{description}</div></button>)}</div>
         <div className="card setup"><div className="setup-head"><div><div className="tile-title">Your programme workspace</div><div className="muted tile-copy">Your account is securely connected.</div></div><span className="pill"><Activity size={13}/>Connected</span></div><div className="connected"><ClipboardCheck size={16}/>Signed in as {session.user.email}</div></div>
       </> }</section>
