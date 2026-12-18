@@ -100,13 +100,14 @@ function Workspace({ session }: { session: Session }) {
   }, [session.user.id])
   useEffect(()=>{
     if(!supabase)return
+    const client=supabase
     let alive=true
     const refresh=async()=>{
-      const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null)
+      const {count,error}=await client.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null)
       if(alive&&!error)setUnreadCount(count??0)
     }
     void refresh()
-    const channel=supabase.channel('workspace-notification-count')
+    const channel=client.channel('workspace-notification-count')
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+session.user.id},()=>setUnreadCount(value=>value+1))
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'notifications',filter:'recipient_id=eq.'+session.user.id},payload=>{
         const oldRow=payload.old as {read_at?:string|null}
@@ -115,7 +116,7 @@ function Workspace({ session }: { session: Session }) {
         else if(oldRow.read_at&&!newRow.read_at)setUnreadCount(value=>value+1)
       })
       .subscribe()
-    return ()=>{alive=false;void supabase.removeChannel(channel)}
+    return ()=>{alive=false;void client.removeChannel(channel)}
   },[session.user.id])
   useEffect(()=>{ if(!navigation.some(item=>item.label===active)) setActive('Home') },[role])
   async function signOut() { await supabase?.auth.signOut() }
