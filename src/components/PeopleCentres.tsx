@@ -13,8 +13,12 @@ export default function PeopleCentres() {
   const [reasons,setReasons]=useState<Record<string,string>>({})
   const [years,setYears]=useState<Year[]>([])
   const [groups,setGroups]=useState<Group[]>([])
-  const [selectedCentre,setSelectedCentre]=useState('')
-  const [selectedGroup,setSelectedGroup]=useState('')
+  const [inviteCentre,setInviteCentre]=useState('')
+  const [inviteGroup,setInviteGroup]=useState('')
+  const [returnCentre,setReturnCentre]=useState('')
+  const [returnGroup,setReturnGroup]=useState('')
+  const [inviteGroups,setInviteGroups]=useState<Group[]>([])
+  const [returnGroups,setReturnGroups]=useState<Group[]>([])
   const [activeYear,setActiveYear]=useState('')
   const [name,setName]=useState('')
   const [address,setAddress]=useState('')
@@ -39,13 +43,21 @@ export default function PeopleCentres() {
   }
   useEffect(()=>{void load()},[])
   useEffect(()=>{
-    async function loadGroups(){
-      if(!supabase||!selectedCentre){setGroups([]);setSelectedGroup('');return}
-      const {data,error}=await supabase.rpc('list_centre_groups',{p_centre_id:selectedCentre})
-      if(error)setError(error.message);else {setGroups(data??[]);setSelectedGroup(data?.[0]?.id??'')}
+    async function loadInviteGroups(){
+      if(!supabase||!inviteCentre){setInviteGroups([]);setInviteGroup('');return}
+      const {data,error}=await supabase.rpc('list_centre_groups',{p_centre_id:inviteCentre})
+      if(error)setError(error.message);else {setInviteGroups(data??[]);setInviteGroup(data?.[0]?.id??'')}
     }
-    void loadGroups()
-  },[selectedCentre])
+    void loadInviteGroups()
+  },[inviteCentre])
+  useEffect(()=>{
+    async function loadReturnGroups(){
+      if(!supabase||!returnCentre){setReturnGroups([]);setReturnGroup('');return}
+      const {data,error}=await supabase.rpc('list_centre_groups',{p_centre_id:returnCentre})
+      if(error)setError(error.message);else {setReturnGroups(data??[]);setReturnGroup(data?.[0]?.id??'')}
+    }
+    void loadReturnGroups()
+  },[returnCentre])
 
   async function createCentre(e:FormEvent){
     e.preventDefault();if(!supabase)return
@@ -57,7 +69,7 @@ export default function PeopleCentres() {
   async function invite(e:FormEvent){
     e.preventDefault();if(!supabase)return
     setBusy(true);setError('');setNotice('')
-    const args={p_email:email,p_full_name:fullName,p_role:role,p_centre_id:role==='central_admin'?null:selectedCentre||null,p_group_id:role==='central_admin'?null:selectedGroup||null,p_programme_year_id:role==='central_admin'?null:activeYear||null}
+    const args={p_email:email,p_full_name:fullName,p_role:role,p_centre_id:role==='central_admin'?null:inviteCentre||null,p_group_id:role==='central_admin'?null:inviteGroup||null,p_programme_year_id:role==='central_admin'?null:activeYear||null}
     const {data:invitationId,error}=await supabase.rpc('create_user_invitation',args)
     if(error){setBusy(false);setError(error.message);return}
     const {data:delivery,error:deliveryError}=await supabase.functions.invoke('send-invitation',{body:{invitation_id:invitationId}})
@@ -68,9 +80,9 @@ export default function PeopleCentres() {
 
   async function enrolReturningMentee(e:FormEvent){
     e.preventDefault();if(!supabase)return
-    if(!activeYear||!selectedCentre||!selectedGroup||!returningMentee){setError('Select a mentee, centre, group and active programme year.');return}
+    if(!activeYear||!returnCentre||!returnGroup||!returningMentee){setError('Select a mentee, centre, group and active programme year.');return}
     setBusy(true);setError('');setNotice('')
-    const {error}=await supabase.rpc('enrol_returning_mentee',{p_person_id:returningMentee,p_centre_id:selectedCentre,p_group_id:selectedGroup,p_programme_year_id:activeYear})
+    const {error}=await supabase.rpc('enrol_returning_mentee',{p_person_id:returningMentee,p_centre_id:returnCentre,p_group_id:returnGroup,p_programme_year_id:activeYear})
     setBusy(false)
     if(error)setError(error.message);else{setNotice('Returning mentee enrolled. Their previous programme-year records remain unchanged.');setReturningMentee('')}
   }
@@ -92,7 +104,7 @@ export default function PeopleCentres() {
       </section>
       <section className="card"><h3>Invite a user</h3><p className="muted">All users except the initial GSA must be invited.</p>
         <form className="stack-form" onSubmit={invite}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Role<select value={role} onChange={e=>setRole(e.target.value)}><option value="mentee">Mentee</option><option value="coordinator">Center Coordinator</option><option value="central_admin">Central Admin</option></select></label>
-        {role!=='central_admin'&&<><label>Centre<select required value={selectedCentre} onChange={e=>setSelectedCentre(e.target.value)}><option value="">Select centre</option>{centres.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Group<select required value={selectedGroup} onChange={e=>setSelectedGroup(e.target.value)}><option value="">Select group</option>{groups.map(g=><option key={g.id} value={g.id}>{g.group_type==='married'?'Married':'Singles'}</option>)}</select></label><label>Active programme year<select required value={activeYear} onChange={e=>setActiveYear(e.target.value)}><option value="">Select active year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label></>}
+        {role!=='central_admin'&&<><label>Centre<select required value={inviteCentre} onChange={e=>setInviteCentre(e.target.value)}><option value="">Select centre</option>{centres.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Group<select required value={inviteGroup} onChange={e=>setInviteGroup(e.target.value)}><option value="">Select group</option>{inviteGroups.map(g=><option key={g.id} value={g.id}>{g.group_type==='married'?'Married':'Singles'}</option>)}</select></label><label>Active programme year<select required value={activeYear} onChange={e=>setActiveYear(e.target.value)}><option value="">Select active year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label></>}
         <button className="primary-button" disabled={busy}>{busy?'Saving…':'Create invitation'}</button></form>
       </section>
     </div>
@@ -100,10 +112,10 @@ export default function PeopleCentres() {
     <section className="card"><h3>Enrol a returning mentee</h3><p className="muted">Add an existing Mentee account to the active programme year without creating a duplicate identity or changing past programme records.</p>
       <form className="stack-form" onSubmit={enrolReturningMentee}>
         <label>Existing mentee<select required value={returningMentee} onChange={e=>setReturningMentee(e.target.value)}><option value="">Select mentee</option>{accounts.filter(a=>a.role==='mentee'&&!a.is_deactivated).map(a=><option key={a.id} value={a.id}>{a.full_name} · {a.email}</option>)}</select></label>
-        <label>Centre<select required value={selectedCentre} onChange={e=>setSelectedCentre(e.target.value)}><option value="">Select centre</option>{centres.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Group<select required value={selectedGroup} onChange={e=>setSelectedGroup(e.target.value)}><option value="">Select group</option>{groups.map(g=><option key={g.id} value={g.id}>{g.group_type==='married'?'Married':'Singles'}</option>)}</select></label>
+        <label>Centre<select required value={returnCentre} onChange={e=>setReturnCentre(e.target.value)}><option value="">Select centre</option>{centres.filter(c=>c.is_active).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label>Group<select required value={returnGroup} onChange={e=>setReturnGroup(e.target.value)}><option value="">Select group</option>{returnGroups.map(g=><option key={g.id} value={g.id}>{g.group_type==='married'?'Married':'Singles'}</option>)}</select></label>
         <label>Active programme year<select required value={activeYear} onChange={e=>setActiveYear(e.target.value)}><option value="">Select active year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
-        <button className="primary-button" disabled={busy||!returningMentee||!selectedCentre||!selectedGroup||!activeYear}>{busy?'Saving…':'Enrol returning mentee'}</button>
+        <button className="primary-button" disabled={busy||!returningMentee||!returnCentre||!returnGroup||!activeYear}>{busy?'Saving…':'Enrol returning mentee'}</button>
       </form>
       {!activeYear&&<p className="muted">An active programme year is required.</p>}
     </section>
