@@ -1,4 +1,5 @@
-import { useEffect, useState, FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Centre = { id: string; name: string; address: string | null; is_active: boolean }
@@ -43,7 +44,7 @@ export default function PeopleCentres() {
   async function createCentre(e:FormEvent){
     e.preventDefault();if(!supabase)return
     setBusy(true);setError('');setNotice('')
-    const {data,error}=await supabase.rpc('create_centre_with_groups',{p_name:name,p_address:address||null})
+    const {error}=await supabase.rpc('create_centre_with_groups',{p_name:name,p_address:address||null})
     setBusy(false)
     if(error)setError(error.message);else {setNotice('Centre created with Married and Singles groups.');setName('');setAddress('');await load()}
   }
@@ -51,7 +52,7 @@ export default function PeopleCentres() {
     e.preventDefault();if(!supabase)return
     setBusy(true);setError('');setNotice('')
     const args={p_email:email,p_full_name:fullName,p_role:role,p_centre_id:role==='central_admin'?null:selectedCentre||null,p_group_id:role==='central_admin'?null:selectedGroup||null,p_programme_year_id:role==='central_admin'?null:activeYear||null}
-    const {data,error}=await supabase.rpc('create_user_invitation',args)
+    const {error}=await supabase.rpc('create_user_invitation',args)
     setBusy(false)
     if(error)setError(error.message);else {setNotice('Invitation record created. Email delivery still requires the invitation service to be configured.');setEmail('');setFullName('')}
   }
