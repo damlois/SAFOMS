@@ -6,12 +6,14 @@ type Centre={id:string;name:string}
 type Group={id:string;group_type:string;centre_id:string}
 type Transfer={id:string;person_id:string;from_centre_id:string;from_group_id:string;to_centre_id:string;to_group_id:string;requested_at:string;status:string}
 type Assignment={id:string;coordinator_id:string;centre_id:string;group_id:string;programme_year_id:string}
-type Person={id:string;full_name:string;email:string;is_deactivated?:boolean}\ntype Role={user_id:string;role:string}
+type Person={id:string;full_name:string;email:string;is_deactivated?:boolean}
+type Role={user_id:string;role:string}
 
 export default function CoordinatorTransfers(){
  const [centres,setCentres]=useState<Centre[]>([])
  const [groups,setGroups]=useState<Group[]>([])
- const [people,setPeople]=useState<Person[]>([])\n const [coordinatorIds,setCoordinatorIds]=useState<string[]>([])
+ const [people,setPeople]=useState<Person[]>([])
+ const [coordinatorIds,setCoordinatorIds]=useState<string[]>([])
  const [transfers,setTransfers]=useState<Transfer[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([])
  const [yearId,setYearId]=useState('')
@@ -29,7 +31,8 @@ export default function CoordinatorTransfers(){
    supabase.from('profiles').select('id,full_name,email').order('full_name'),
    supabase.from('membership_transfer_requests').select('*').eq('status','pending').order('requested_at'),
    supabase.from('coordinator_assignments').select('id,coordinator_id,centre_id,group_id,programme_year_id').is('ends_at',null),
-   supabase.from('programme_years').select('id').eq('status','active').maybeSingle(),\n   supabase.from('user_role_assignments').select('user_id').eq('role','coordinator')
+   supabase.from('programme_years').select('id').eq('status','active').maybeSingle(),
+   supabase.from('user_role_assignments').select('user_id').eq('role','coordinator')
   ])
   for(const e of [c.error,g.error,p.error,t.error,a.error,y.error,r.error])if(e)setError(e.message)
   setCentres(c.data??[]);setGroups(g.data??[]);setPeople((p.data??[]) as Person[]);setCoordinatorIds((r.data??[]).map((x:Role)=>x.user_id));setTransfers(t.data??[]);setAssignments(a.data??[]);setYearId(y.data?.id??'')
