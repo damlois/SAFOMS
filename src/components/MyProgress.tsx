@@ -2,10 +2,12 @@ import { useEffect,useMemo,useState } from 'react'
 import { supabase } from '../lib/supabase'
 type Assignment={id:string;status:string;percentage:number|null;total_marks:number|null;total_possible:number|null;submitted_at:string;assignments:{title:string}|null}
 type Teaching={id:string;status:string;is_late:boolean;submitted_at:string;teaching_reviews:{title:string}|null}
-type Reading={id:string;completed_at:string}\ntype Participation={score:number;attendance_score:number;bible_score:number;assignment_score:number;teaching_score:number;engagement_status:string;calculated_at:string}
+type Reading={id:string;completed_at:string}
+type Participation={score:number;attendance_score:number;bible_score:number;assignment_score:number;teaching_score:number;engagement_status:string;calculated_at:string}
 export default function MyProgress(){
  const [assignments,setAssignments]=useState<Assignment[]>([]),[teachings,setTeachings]=useState<Teaching[]>([]),[readings,setReadings]=useState<Reading[]>([])
- const [loading,setLoading]=useState(true),[error,setError]=useState('')\n const [participation,setParticipation]=useState<Participation|null>(null)
+ const [loading,setLoading]=useState(true),[error,setError]=useState('')
+ const [participation,setParticipation]=useState<Participation|null>(null)
  useEffect(()=>{void load()},[])
  async function load(){
   if(!supabase)return
@@ -24,7 +26,8 @@ export default function MyProgress(){
   setReadings((b.data??[]) as Reading[])
   setLoading(false)
  }
- const statusLabel=(s:string)=>s.replaceAll('_',' ')\n const stats=useMemo(()=>{
+ const statusLabel=(s:string)=>s.replaceAll('_',' ')
+ const stats=useMemo(()=>{
   const assessed=assignments.filter(x=>x.status==='assessed')
   const avg=assessed.length?assessed.reduce((n,x)=>n+(Number(x.percentage)||0),0)/assessed.length:0
   const now=new Date(),month=readings.filter(x=>{const d=new Date(x.completed_at);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length
