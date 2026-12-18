@@ -102,6 +102,17 @@ function Workspace({ session }: { session: Session }) {
   useEffect(()=>{
     if(!supabase)return
     const client=supabase
+    const channel=client.channel('account-status-'+session.user.id)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+session.user.id},payload=>{
+        const updated=payload.new as {is_deactivated?:boolean}
+        if(updated.is_deactivated)void client.auth.signOut()
+      })
+      .subscribe()
+    return ()=>{void client.removeChannel(channel)}
+  },[session.user.id])
+  useEffect(()=>{
+    if(!supabase)return
+    const client=supabase
     let alive=true
     const refresh=async()=>{
       const {count,error}=await client.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null)
