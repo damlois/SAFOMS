@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Notice={id:string;notification_type:string;title:string;body:string|null;link_path:string|null;metadata:Record<string,unknown>;read_at:string|null;created_at:string}
-const labels:Record<string,string>={announcement:'Announcement',event:'Event',event_reminder:'Event reminder',assignment:'Assignment',assignment_feedback:'Assignment feedback',teaching_review:'Teaching review',bible_reminder:'Bible reading',transfer:'Membership transfer',security:'Account security',system:'SAFOMS update',support:'Support'}
+const labels:Record<string,string>={announcement:'Announcement',follow_up_due:'Follow-up due',event:'Event',event_reminder:'Event reminder',assignment:'Assignment',assignment_feedback:'Assignment feedback',teaching_review:'Teaching review',bible_reminder:'Bible reading',transfer:'Membership transfer',security:'Account security',system:'SAFOMS update',support:'Support'}
 export default function Notifications({onNavigate}:{onNavigate:(destination:string)=>void}){
  const [items,setItems]=useState<Notice[]>([]),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  async function load(){
@@ -10,7 +10,21 @@ export default function Notifications({onNavigate}:{onNavigate:(destination:stri
   const {data,error}=await supabase.from('notifications').select('id,notification_type,title,body,link_path,metadata,read_at,created_at').order('created_at',{ascending:false}).limit(100)
   if(error)setError(error.message);else setItems((data??[]) as Notice[])
  }
- useEffect(()=>{void load()},[])
+ useEffect(()=>{
+  void load()
+  if(!supabase)return
+  const channel=supabase.channel('my-notifications')
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},payload=>{
+    const incoming=payload.new as Notice
+    setItems(current=>current.some(item=>item.id===incoming.id)?current:[incoming,...current].slice(0,100))
+   })
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'notifications'},payload=>{
+    const updated=payload.new as Notice
+    setItems(current=>current.map(item=>item.id===updated.id?{...item,...updated}:item))
+   })
+   .subscribe()
+  return ()=>{void supabase.removeChannel(channel)}
+ },[])
  const unread=items.filter(x=>!x.read_at).length
  async function markRead(id:string){
   if(!supabase)return
