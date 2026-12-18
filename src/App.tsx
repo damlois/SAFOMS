@@ -19,7 +19,8 @@ import MyProgress from './components/MyProgress'
 import Activities from './components/Activities'
 import AdminApprovals from './components/AdminApprovals'
 import Announcements from './components/Announcements'
-import ReportsAnalytics from './components/ReportsAnalytics'\nimport Engagement from './components/Engagement'
+import ReportsAnalytics from './components/ReportsAnalytics'
+import Engagement from './components/Engagement'
 import type { Session } from '@supabase/supabase-js'
 
 const adminNavigation = [
