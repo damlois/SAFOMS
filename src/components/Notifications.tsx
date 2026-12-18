@@ -13,7 +13,8 @@ export default function Notifications({onNavigate}:{onNavigate:(destination:stri
  useEffect(()=>{
   void load()
   if(!supabase)return
-  const channel=supabase.channel('my-notifications')
+  const client=supabase
+  const channel=client.channel('my-notifications')
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},payload=>{
     const incoming=payload.new as Notice
     setItems(current=>current.some(item=>item.id===incoming.id)?current:[incoming,...current].slice(0,100))
@@ -23,7 +24,7 @@ export default function Notifications({onNavigate}:{onNavigate:(destination:stri
     setItems(current=>current.map(item=>item.id===updated.id?{...item,...updated}:item))
    })
    .subscribe()
-  return ()=>{void supabase.removeChannel(channel)}
+  return ()=>{void client.removeChannel(channel)}
  },[])
  const unread=items.filter(x=>!x.read_at).length
  async function markRead(id:string){
