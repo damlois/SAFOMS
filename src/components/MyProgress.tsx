@@ -24,6 +24,12 @@ export default function MyProgress(){
   setAssignments((a.data??[]) as unknown as Assignment[])
   setTeachings((t.data??[]) as unknown as Teaching[])
   setReadings((b.data??[]) as Reading[])
+  const {data:activeYear}=await supabase.from('programme_years').select('id').eq('status','active').maybeSingle()
+  if(activeYear){
+   const {data:scoreData,error:scoreError}=await supabase.rpc('get_my_latest_participation_score',{p_year:activeYear.id})
+   if(scoreError)setError(prev=>[prev,scoreError.message].filter(Boolean).join(' · '))
+   else setParticipation(Array.isArray(scoreData)&&scoreData.length?(scoreData[0] as Participation):null)
+  }else setParticipation(null)
   setLoading(false)
  }
  const statusLabel=(s:string)=>s.replaceAll('_',' ')
