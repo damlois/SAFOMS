@@ -1,4 +1,5 @@
-import { FormEvent,useEffect,useState } from 'react'
+import { useEffect,useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 type Profile={full_name:string;email:string;phone:string;gender:string;date_of_birth:string;marital_status:string;residential_address:string;photo_url:string;emergency_contact_name:string;emergency_contact_phone:string}
 const blank:Profile={full_name:'',email:'',phone:'',gender:'',date_of_birth:'',marital_status:'',residential_address:'',photo_url:'',emergency_contact_name:'',emergency_contact_phone:''}
