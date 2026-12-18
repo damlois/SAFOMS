@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, LayoutDashboard, Users, Settings, ShieldCheck, LogOut } from 'lucide-react'
+import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, LayoutDashboard, Users, Settings, ShieldCheck, LogOut, MoreHorizontal } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import PeopleCentres from './components/PeopleCentres'
 import ProgrammeYears from './components/ProgrammeYears'
@@ -19,6 +19,7 @@ import MyProgress from './components/MyProgress'
 import Activities from './components/Activities'
 import AdminApprovals from './components/AdminApprovals'
 import Announcements from './components/Announcements'
+import ReportsAnalytics from './components/ReportsAnalytics'
 import type { Session } from '@supabase/supabase-js'
 
 const adminNavigation = [
@@ -74,6 +75,7 @@ function SignIn() {
 
 function Workspace({ session }: { session: Session }) {
   const [active, setActive] = useState('Home')
+  const [moreOpen, setMoreOpen] = useState(false)
   const [role, setRole] = useState<'gsa'|'central_admin'|'coordinator'|'mentee'>('mentee')
   const navigation = role==='gsa'||role==='central_admin' ? adminNavigation : role==='coordinator' ? coordinatorNavigation : menteeNavigation
   const isAdmin = role==='gsa'||role==='central_admin'
@@ -104,12 +106,12 @@ function Workspace({ session }: { session: Session }) {
     </aside>
     <main className="main">
       <header className="topbar"><div className="muted" style={{fontSize:13}}>SAFOMS / {active}</div><div className="user-menu"><span className="avatar">{displayName.slice(0,1).toUpperCase()}</span><span>{displayName}</span><ChevronDown size={15}/><button className="signout-small" onClick={signOut} aria-label="Sign out"><LogOut size={16}/></button></div></header>
-      <section className="content">{isAdmin&&active==='People & Centres' ? <PeopleCentres/> : isAdmin&&active==='Settings' ? <ProgrammeYears/> : isAdmin&&active==='Approvals' ? <AdminApprovals/> : isAdmin&&active==='Activities' ? <><Events/><CoordinatorTransfers/></> : (active==='Learning & Resources') ? <>{isAdmin&&<Assignments/>}<AssignmentWork/>{role!=='mentee'&&<TeachingReviews/>}{role!=='mentee'&&<BiblePlans/>}{role==='mentee'&&<BibleReader/>}</>  : active==='Announcements' ? <Announcements role={role}/> : active==='Notifications' ? <Notifications onNavigate={setActive}/> : role==='coordinator'&&active==='My Pending Tasks' ? <CoordinatorTasks onNavigate={setActive}/> : role==='coordinator'&&active==='My Group' ? <MyGroup/> : role==='mentee'&&active==='Activities' ? <Activities/> : role==='mentee'&&active==='My Profile' ? <MyProfile/> : role==='mentee'&&active==='My Progress' ? <MyProgress/> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
+      <section className="content">{isAdmin&&active==='People & Centres' ? <PeopleCentres/> : isAdmin&&active==='Settings' ? <ProgrammeYears/> : isAdmin&&active==='Approvals' ? <AdminApprovals/> : isAdmin&&active==='Reports & Analytics' ? <ReportsAnalytics/> : isAdmin&&active==='Activities' ? <><Events/><CoordinatorTransfers/></> : (active==='Learning & Resources') ? <>{isAdmin&&<Assignments/>}<AssignmentWork/>{role!=='mentee'&&<TeachingReviews/>}{role!=='mentee'&&<BiblePlans/>}{role==='mentee'&&<BibleReader/>}</>  : active==='Announcements' ? <Announcements role={role}/> : active==='Notifications' ? <Notifications onNavigate={setActive}/> : role==='coordinator'&&active==='My Pending Tasks' ? <CoordinatorTasks onNavigate={setActive}/> : role==='coordinator'&&active==='My Group' ? <MyGroup/> : role==='mentee'&&active==='Activities' ? <Activities/> : role==='mentee'&&active==='My Profile' ? <MyProfile/> : role==='mentee'&&active==='My Progress' ? <MyProgress/> : <><div className="eyebrow">Programme workspace</div><h1>{active==='Home'?'Welcome to SAFOMS':active}</h1><p className="muted">A unified workspace for programme coordination, learning and participation.</p>
         <div className="dashboard-grid">{(isAdmin?[['People & Centres','Manage programme membership'],['Activities','Events, prayer meetings and vigils'],['Learning & Resources','Assignments, Bible plans and teaching reviews'],['Reports & Analytics','Participation and programme insights']]:role==='coordinator'?[['My Pending Tasks','Assessments and teaching reviews'],['My Group','Group overview and mentee follow-up'],['Learning & Resources','Assignments and Bible plans']]:[['Activities','Your programme activities'],['My Progress','Participation and learning progress'],['Learning & Resources','Assignments and Bible reading']]).map(([title,description],i)=><button className="card tile" key={title} onClick={()=>setActive(title==='My Pending Tasks'?'Learning & Resources':title)}><div className="eyebrow">0{i+1}</div><div className="tile-title">{title}</div><div className="muted tile-copy">{description}</div></button>)}</div>
         <div className="card setup"><div className="setup-head"><div><div className="tile-title">Your programme workspace</div><div className="muted tile-copy">Your account is securely connected.</div></div><span className="pill"><Activity size={13}/>Connected</span></div><div className="connected"><ClipboardCheck size={16}/>Signed in as {session.user.email}</div></div>
       </> }</section>
     </main>
-    <nav className="mobile-nav">{navigation.slice(0,5).map(({label,icon:Icon})=><button key={label} onClick={()=>setActive(label)} aria-label={label} className={active===label?'selected':''}><Icon size={20}/></button>)}</nav>
+    <nav className="mobile-nav">{navigation.slice(0,4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} aria-label={label} className={active===label?'selected':''}><Icon size={20}/><span>{label}</span></button>)}{navigation.length>4&&<button onClick={()=>setMoreOpen(v=>!v)} aria-label="More navigation" aria-expanded={moreOpen} className={moreOpen||navigation.slice(4).some(x=>x.label===active)?'selected':''}><MoreHorizontal size={20}/><span>More</span></button>}{moreOpen&&<div className="mobile-more-menu">{navigation.slice(4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} className={active===label?'selected':''}><Icon size={17}/>{label}</button>)}</div>}</nav>
   </div>
 }
 
