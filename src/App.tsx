@@ -47,14 +47,21 @@ function SignIn() {
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  async function requestCode(event: FormEvent) {
-    event.preventDefault()
+  const [cooldown, setCooldown] = useState(0)
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = window.setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [cooldown])
+  async function requestCode(event?: FormEvent) {
+    event?.preventDefault()
+    if (cooldown > 0) return
     if (!supabase) return
     setBusy(true); setMessage('')
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: false } })
     setBusy(false)
     if (error) setMessage(error.message)
-    else { setSent(true); setMessage('If this email has a valid SAFOMS invitation, a sign-in code will be sent.') }
+    else { setSent(true); setCooldown(60); setMessage('If this email has a valid SAFOMS invitation, a sign-in code will be sent.') }
   }
   async function verifyCode(event: FormEvent) {
     event.preventDefault()
@@ -69,7 +76,7 @@ function SignIn() {
     <h1 className="auth-title">{sent ? 'Check your email' : 'Welcome back'}</h1>
     <p className="muted auth-copy">{sent ? 'Enter the one-time code sent to your invited email address.' : 'Sign in securely with your invited email address. SAFOMS does not use passwords.'}</p>
     {!sent ? <form onSubmit={requestCode} className="auth-form"><label htmlFor="email">Email address</label><input id="email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/><button className="primary-button" disabled={busy}>{busy?'Sending…':'Send sign-in code'}</button></form>
-      : <form onSubmit={verifyCode} className="auth-form"><label htmlFor="otp">One-time code</label><input id="otp" inputMode="numeric" autoComplete="one-time-code" required value={otp} onChange={e=>setOtp(e.target.value)} placeholder="Enter your code"/><button className="primary-button" disabled={busy}>{busy?'Verifying…':'Verify and sign in'}</button><button type="button" className="text-button" onClick={()=>{setSent(false);setOtp('');setMessage('')}}>Use a different email</button></form>}
+      : <form onSubmit={verifyCode} className="auth-form"><label htmlFor="otp">One-time code</label><input id="otp" inputMode="numeric" autoComplete="one-time-code" required value={otp} onChange={e=>setOtp(e.target.value)} placeholder="Enter your code"/><button className="primary-button" disabled={busy}>{busy?'Verifying…':'Verify and sign in'}</button><button type="button" className="text-button" disabled={cooldown>0} onClick={()=>void requestCode()}> {cooldown>0?'Resend code in '+cooldown+'s':'Resend sign-in code'} </button><button type="button" className="text-button" onClick={()=>{setSent(false);setOtp('');setMessage('');setCooldown(0)}}>Use a different email</button></form>}
     {message && <p className="auth-message" role="status">{message}</p>}
     <p className="auth-foot">Access is by invitation only. Contact your Central Admin if you need assistance.</p>
   </div></main>
