@@ -58,9 +58,12 @@ export default function PeopleCentres() {
     e.preventDefault();if(!supabase)return
     setBusy(true);setError('');setNotice('')
     const args={p_email:email,p_full_name:fullName,p_role:role,p_centre_id:role==='central_admin'?null:selectedCentre||null,p_group_id:role==='central_admin'?null:selectedGroup||null,p_programme_year_id:role==='central_admin'?null:activeYear||null}
-    const {error}=await supabase.rpc('create_user_invitation',args)
+    const {data:invitationId,error}=await supabase.rpc('create_user_invitation',args)
+    if(error){setBusy(false);setError(error.message);return}
+    const {data:delivery,error:deliveryError}=await supabase.functions.invoke('send-invitation',{body:{invitation_id:invitationId}})
     setBusy(false)
-    if(error)setError(error.message);else {setNotice('Invitation record created. Email delivery still requires the invitation service to be configured.');setEmail('');setFullName('')}
+    if(deliveryError||delivery?.error){setError('Invitation record created, but email delivery failed: '+(deliveryError?.message||delivery?.error||'Unknown delivery error'))}
+    else {setNotice('Invitation email sent. The recipient can use the secure invitation link or sign in with an email code.');setEmail('');setFullName('')}
   }
 
   async function enrolReturningMentee(e:FormEvent){
