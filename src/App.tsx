@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, LayoutDashboard, Users, Settings, ShieldCheck, LogOut } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import PeopleCentres from './components/PeopleCentres'
