@@ -95,6 +95,14 @@ export default function Engagement({role='central_admin'}:{role?:string}){
   else{setMessage('Follow-up record saved.');setNote('');setDueAt('');await loadWorkspace(year)}
   setBusy(false)
  }
+ async function processReminders(){
+  if(!supabase)return
+  setBusy(true);setError('');setMessage('')
+  const {data,error}=await supabase.rpc('send_due_followup_reminders')
+  if(error)setError(error.message)
+  else setMessage(String(data)+' due follow-up reminder(s) sent.')
+  setBusy(false)
+ }
  async function completeFollowup(id:string){
   if(!supabase)return
   const {error}=await supabase.from('coordinator_followups').update({completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id)
@@ -119,6 +127,6 @@ export default function Engagement({role='central_admin'}:{role?:string}){
     <button className="primary-button" disabled={busy||!selectedMembership}>{busy?'Saving…':'Save follow-up'}</button>
    </form>
   </section>
-  <section className="card"><h3>Follow-up history</h3>{followups.length===0?<p className="muted">No follow-up records for this programme year yet.</p>:followups.map(f=><div className="data-row" key={f.id}><div><strong>{memberName(f.membership_id)}</strong><div className="muted">{statusLabel(f.outcome)} · {new Date(f.created_at).toLocaleString()}</div>{f.private_note&&<p>{f.private_note}</p>}{f.due_at&&<div className="muted">Due: {new Date(f.due_at).toLocaleString()}</div>}</div><div className="assignment-status"><span className="status-tag">{f.completed_at?'Completed':'Open'}</span>{!f.completed_at&&<button type="button" onClick={()=>void completeFollowup(f.id)}>Mark complete</button>}</div></div>)}</section>
+  <section className="card"><div className="section-heading"><h3>Follow-up history</h3><button type="button" onClick={()=>void processReminders()} disabled={busy}>Send due reminders</button></div>{followups.length===0?<p className="muted">No follow-up records for this programme year yet.</p>:followups.map(f=><div className="data-row" key={f.id}><div><strong>{memberName(f.membership_id)}</strong><div className="muted">{statusLabel(f.outcome)} · {new Date(f.created_at).toLocaleString()}</div>{f.private_note&&<p>{f.private_note}</p>}{f.due_at&&<div className="muted">Due: {new Date(f.due_at).toLocaleString()} {new Date(f.due_at)<new Date()&&!f.completed_at?'· Overdue':''}</div>}</div><div className="assignment-status"><span className="status-tag">{f.completed_at?'Completed':'Open'}</span>{!f.completed_at&&<button type="button" onClick={()=>void completeFollowup(f.id)}>Mark complete</button>}</div></div>)}</section>
  </div>
 }
