@@ -7,7 +7,7 @@ type Group={id:string;group_type:string;centre_id:string}
 type Transfer={id:string;person_id:string;from_centre_id:string;from_group_id:string;to_centre_id:string;to_group_id:string;requested_at:string;status:string}
 type Assignment={id:string;coordinator_id:string;centre_id:string;group_id:string;programme_year_id:string}
 type Person={id:string;full_name:string;email:string;is_deactivated?:boolean}
-type Role={user_id:string;role:string}
+type Role={user_id:string}
 
 export default function CoordinatorTransfers(){
  const [centres,setCentres]=useState<Centre[]>([])
@@ -28,7 +28,7 @@ export default function CoordinatorTransfers(){
   const [c,g,p,t,a,y,r]=await Promise.all([
    supabase.from('centres').select('id,name').order('name'),
    supabase.from('centre_groups').select('id,group_type,centre_id'),
-   supabase.from('profiles').select('id,full_name,email').order('full_name'),
+   supabase.from('profiles').select('id,full_name,email,is_deactivated').order('full_name'),
    supabase.from('membership_transfer_requests').select('*').eq('status','pending').order('requested_at'),
    supabase.from('coordinator_assignments').select('id,coordinator_id,centre_id,group_id,programme_year_id').is('ends_at',null),
    supabase.from('programme_years').select('id').eq('status','active').maybeSingle(),
