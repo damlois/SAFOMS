@@ -122,7 +122,7 @@ function Workspace({ session }: { session: Session }) {
   return <div className="app-shell">
     <aside className="sidebar">
       <div><div className="brand">SAFOMS</div><div className="brand-sub">Programme management</div></div>
-      <div><div className="nav-label">Workspace</div>{navigation.map(({label,icon:Icon})=><button key={label} className={`nav-item ${active===label?'active':''}`} onClick={()=>setActive(label)}><Icon size={17}/>{label}</button>)}</div>
+      <div><div className="nav-label">Workspace</div>{navigation.map(({label,icon:Icon})=><button key={label} className={`nav-item ${active===label?'active':''}`} onClick={()=>setActive(label)}><Icon size={17}/>{label}{label==='Notifications'&&unreadCount>0&&<span className="notification-count">{unreadCount>99?'99+':unreadCount}</span>}</button>)}</div>
       <div style={{marginTop:'auto'}}><div className="nav-item"><ShieldCheck size={17}/>Administration</div><button className="nav-item" onClick={signOut}><LogOut size={17}/>Sign out</button><div className="nav-item"><CircleHelp size={17}/>Help & Support</div></div>
     </aside>
     <main className="main">
@@ -132,7 +132,7 @@ function Workspace({ session }: { session: Session }) {
         <div className="card setup"><div className="setup-head"><div><div className="tile-title">Your programme workspace</div><div className="muted tile-copy">Your account is securely connected.</div></div><span className="pill"><Activity size={13}/>Connected</span></div><div className="connected"><ClipboardCheck size={16}/>Signed in as {session.user.email}</div></div>
       </> }</section>
     </main>
-    <nav className="mobile-nav">{navigation.slice(0,4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} aria-label={label} className={active===label?'selected':''}><Icon size={20}/><span>{label}</span></button>)}{navigation.length>4&&<button onClick={()=>setMoreOpen(v=>!v)} aria-label="More navigation" aria-expanded={moreOpen} className={moreOpen||navigation.slice(4).some(x=>x.label===active)?'selected':''}><MoreHorizontal size={20}/><span>More</span></button>}{moreOpen&&<div className="mobile-more-menu">{navigation.slice(4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} className={active===label?'selected':''}><Icon size={17}/>{label}</button>)}</div>}</nav>
+    <nav className="mobile-nav">{navigation.slice(0,4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} aria-label={label} className={active===label?'selected':''}><Icon size={20}/><span>{label}</span>{label==='Notifications'&&unreadCount>0&&<span className="notification-count">{unreadCount>99?'99+':unreadCount}</span>}</button>)}{navigation.length>4&&<button onClick={()=>setMoreOpen(v=>!v)} aria-label="More navigation" aria-expanded={moreOpen} className={moreOpen||navigation.slice(4).some(x=>x.label===active)?'selected':''}><MoreHorizontal size={20}/><span>More</span></button>}{moreOpen&&<div className="mobile-more-menu">{navigation.slice(4).map(({label,icon:Icon})=><button key={label} onClick={()=>{setActive(label);setMoreOpen(false)}} className={active===label?'selected':''}><Icon size={17}/>{label}</button>)}</div>}</nav>
   </div>
 }
 
