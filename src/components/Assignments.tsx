@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 type Year={id:string;name:string};type Centre={id:string;name:string};type Group={id:string;centre_id:string;group_type:string}
 type Assignment={id:string;title:string;instructions:string|null;due_at:string;publication_status:string;group_id:string|null;centre_id:string|null}
