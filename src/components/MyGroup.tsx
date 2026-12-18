@@ -15,7 +15,7 @@ export default function MyGroup(){
   const {data:year,error:yearError}=await supabase.from('programme_years').select('id,name').eq('status','active').maybeSingle()
   if(yearError){setError(yearError.message);setLoading(false);return}
   if(!year){setLoading(false);return}
-  const {data:assignments,error:assignmentError}=await supabase.from('coordinator_assignments').select('id,centre_id,group_id,programme_year_id,centres(name),centre_groups(group_type),programme_years(name)').eq('coordinator_id',user.id).eq('programme_year_id',year.id).is('ends_at',null).order('starts_at',{ascending:false}).limit(1)
+  const {data:assignments,error:assignmentError}=await supabase.from('coordinator_assignments').select('id,centre_id,group_id,programme_year_id,centres(name),centre_groups(group_type),programme_years(name)').eq('coordinator_id',user.id).eq('programme_year_id',year.id).lte('starts_at',new Date().toISOString()).is('ends_at',null).order('starts_at',{ascending:false}).limit(1)
   if(assignmentError){setError(assignmentError.message);setLoading(false);return}
   const current=(assignments??[])[0] as unknown as GroupInfo|undefined
   if(!current){setGroup(null);setMembers([]);setLoading(false);return}
